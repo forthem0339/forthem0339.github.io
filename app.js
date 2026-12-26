@@ -1278,94 +1278,246 @@ const artbookLbClose = document.getElementById("artbook-lb-close");
 const artbookLbPrev = document.getElementById("artbook-lb-prev");
 const artbookLbNext = document.getElementById("artbook-lb-next");
 
-const pageTurnShadow = document.getElementById("page-turn-shadow");
-const pageFlipLeaf = document.getElementById("page-flip-leaf");
-const flipImgFront = document.getElementById("flip-img-front");
-const flipImgBack = document.getElementById("flip-img-back");
-
 const spreads = ARTBOOK.spreads || [];
 let spreadIndex = 0;
-let bookFlipAnim = null;
-let bookShadowAnim = null;
-let lbFlipAnim = null;
+let flipToken = 0;
 if (pageCountEl) pageCountEl.textContent = String(ARTBOOK.totalPages || 0);
 
-function configureHalfSpreadImg(imgEl, spread, side) {
-  if (!imgEl || !spread) return;
+function makeBookView(ids, coverRoot) {
+  const byId = (id) => document.getElementById(id);
+  return {
+    coverRoot,
+    pageLeft: byId(ids.pageLeft),
+    imgLeft: byId(ids.imgLeft),
+    pageRight: byId(ids.pageRight),
+    imgRight: byId(ids.imgRight),
+    imgWide: byId(ids.imgWide),
+    spine: byId(ids.spine),
+    flipLeaf: byId(ids.flipLeaf),
+    flipFront: byId(ids.flipFront),
+    flipBack: byId(ids.flipBack),
+    shadeFront: byId(ids.shadeFront),
+    shadeBack: byId(ids.shadeBack),
+    shadowCast: byId(ids.shadowCast),
+    anims: [],
+  };
+}
+
+const inlineBookView = makeBookView(
+  {
+    pageLeft: "book-page-left",
+    imgLeft: "book-img-left",
+    pageRight: "book-page-right",
+    imgRight: "book-img-right",
+    imgWide: "book-img-wide",
+    spine: "book-spine-crease",
+    flipLeaf: "page-flip-leaf",
+    flipFront: "flip-img-front",
+    flipBack: "flip-img-back",
+    shadeFront: "flip-shade-front",
+    shadeBack: "flip-shade-back",
+    shadowCast: "turn-shadow-cast",
+  },
+  openSpreadEl
+);
+
+const lightboxBookView = makeBookView(
+  {
+    pageLeft: "lb-page-left",
+    imgLeft: "artbook-lb-left",
+    pageRight: "lb-page-right",
+    imgRight: "artbook-lb-right",
+    imgWide: "artbook-lb-wide",
+    spine: "lb-spine-crease",
+    flipLeaf: "lb-flip-leaf",
+    flipFront: "lb-flip-front",
+    flipBack: "lb-flip-back",
+    shadeFront: "lb-shade-front",
+    shadeBack: "lb-shade-back",
+    shadowCast: "lb-shadow-cast",
+  },
+  null
+);
+
+[inlineBookView, lightboxBookView].forEach((view) => {
+  [view.imgLeft, view.imgRight, view.imgWide, view.flipFront, view.flipBack].forEach((img) => {
+    if (img) img.draggable = false;
+  });
+});
+
+// ---- Preload + decode cache so the turning sheet never paints a blank frame ----
+const spreadImageCache = new Map();
+
+function getSpreadImageUrls(spread) {
+  if (!spread) return [];
+  if (spread.kind === "wide" && spread.wide) return [spread.wide.src];
+  return [spread.left?.src, spread.right?.src].filter(Boolean);
+}
+
+function preloadImage(url) {
+  let entry = spreadImageCache.get(url);
+  if (!entry) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    const promise = (img.decode
+      ? img.decode()
+      : new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve;
+        })
+    ).catch(() => {});
+    entry = { img, promise };
+    spreadImageCache.set(url, entry);
+  }
+  return entry.promise;
+}
+
+function preloadSpread(spread) {
+  return Promise.all(getSpreadImageUrls(spread).map(preloadImage));
+}
+
+function preloadNeighborSpreads(centerIdx) {
+  const keep = new Set();
+  for (let i = centerIdx - 2; i <= centerIdx + 2; i += 1) {
+    const spread = spreads[i];
+    if (!spread) continue;
+    getSpreadImageUrls(spread).forEach((url) => keep.add(url));
+    preloadSpread(spread);
+  }
+  for (const url of Array.from(spreadImageCache.keys())) {
+    if (!keep.has(url)) spreadImageCache.delete(url);
+  }
+}
+
+function setImgSrc(imgEl, src) {
+  if (imgEl.getAttribute("src") !== src) imgEl.src = src;
+}
+
+function setHalfSlotImage(imgEl, spread, side) {
+  if (!imgEl) return;
   imgEl.classList.remove("is-wide-left", "is-wide-right");
-  if (spread.kind === "wide" && spread.wide) {
-    imgEl.src = spread.wide.src;
+  imgEl.hidden = false;
+  if (spread?.kind === "wide" && spread.wide) {
+    setImgSrc(imgEl, spread.wide.src);
+    imgEl.alt = `WAR OF SAMUDERA \u2014 ${spread.label}`;
     imgEl.classList.add(side === "left" ? "is-wide-left" : "is-wide-right");
     imgEl.style.visibility = "visible";
     return;
   }
-  const page = side === "left" ? spread.left : spread.right;
+  const page = spread?.[side];
   if (page && page.src) {
-    imgEl.src = page.src;
+    setImgSrc(imgEl, page.src);
+    imgEl.alt = `WAR OF SAMUDERA \u2014 Page ${page.number}`;
     imgEl.style.visibility = "visible";
   } else {
     imgEl.removeAttribute("src");
+    imgEl.alt = "";
     imgEl.style.visibility = "hidden";
   }
 }
 
-function playBookPageTurn(fromSpread, toSpread, dir) {
-  if (!pageFlipLeaf || !flipImgFront || !flipImgBack || reduceMotionQuery.matches || !pageFlipLeaf.animate) {
+function cancelViewAnims(view) {
+  view.anims.forEach((anim) => anim.cancel());
+  view.anims = [];
+}
+
+function applyStaticSpread(view, spread, idx) {
+  cancelViewAnims(view);
+  view.flipLeaf.hidden = true;
+  if (view.coverRoot) view.coverRoot.classList.toggle("is-cover", idx === 0);
+
+  if (spread.kind === "wide" && spread.wide) {
+    view.pageLeft.hidden = true;
+    view.pageRight.hidden = true;
+    view.spine.hidden = true;
+    view.imgWide.hidden = false;
+    setImgSrc(view.imgWide, spread.wide.src);
+    view.imgWide.alt = `WAR OF SAMUDERA \u2014 ${spread.label}`;
+  } else {
+    view.imgWide.hidden = true;
+    view.pageLeft.hidden = false;
+    view.pageRight.hidden = false;
+    view.spine.hidden = false;
+    setHalfSlotImage(view.imgLeft, spread, "left");
+    setHalfSlotImage(view.imgRight, spread, "right");
+  }
+}
+
+function runPhysicalPageTurn(view, fromSpread, toSpread, dir, fromIdx, toIdx) {
+  cancelViewAnims(view);
+  if (!view.flipLeaf.animate) {
+    applyStaticSpread(view, toSpread, toIdx);
     return;
   }
-  bookFlipAnim?.cancel();
-  bookShadowAnim?.cancel();
 
   const isNext = dir > 0;
-  pageFlipLeaf.classList.toggle("is-next", isNext);
-  pageFlipLeaf.classList.toggle("is-prev", !isNext);
+  view.imgWide.hidden = true;
+  view.pageLeft.hidden = false;
+  view.pageRight.hidden = false;
+  view.spine.hidden = false;
+  if (view.coverRoot) view.coverRoot.classList.toggle("is-cover", (isNext ? fromIdx : toIdx) === 0);
 
   if (isNext) {
-    configureHalfSpreadImg(flipImgFront, fromSpread, "right");
-    configureHalfSpreadImg(flipImgBack, toSpread, "left");
+    setHalfSlotImage(view.imgLeft, fromSpread, "left");
+    setHalfSlotImage(view.imgRight, toSpread, "right");
+    setHalfSlotImage(view.flipFront, fromSpread, "right");
+    setHalfSlotImage(view.flipBack, toSpread, "left");
   } else {
-    configureHalfSpreadImg(flipImgFront, fromSpread, "left");
-    configureHalfSpreadImg(flipImgBack, toSpread, "right");
+    setHalfSlotImage(view.imgLeft, toSpread, "left");
+    setHalfSlotImage(view.imgRight, fromSpread, "right");
+    setHalfSlotImage(view.flipFront, fromSpread, "left");
+    setHalfSlotImage(view.flipBack, toSpread, "right");
   }
 
-  pageFlipLeaf.hidden = false;
+  view.flipLeaf.classList.toggle("is-next", isNext);
+  view.flipLeaf.classList.toggle("is-prev", !isNext);
+  view.flipLeaf.hidden = false;
+
+  const timing = { duration: 680, easing: "cubic-bezier(0.45, 0.02, 0.20, 1)", fill: "forwards" };
   const endAngle = isNext ? -180 : 180;
-  bookFlipAnim = pageFlipLeaf.animate(
-    [
-      { transform: "rotateY(0deg)" },
-      { transform: `rotateY(${endAngle}deg)` },
-    ],
-    { duration: 480, easing: "cubic-bezier(0.30, 0.04, 0.18, 1)" }
+  const leafAnim = view.flipLeaf.animate(
+    [{ transform: "rotateY(0deg)" }, { transform: `rotateY(${endAngle}deg)` }],
+    timing
   );
-  const cleanup = () => {
-    pageFlipLeaf.hidden = true;
-    pageFlipLeaf.style.transform = "";
+  const anims = [leafAnim];
+
+  if (view.shadeFront?.animate) {
+    anims.push(
+      view.shadeFront.animate(
+        [{ opacity: 0 }, { opacity: 0.65, offset: 0.48 }, { opacity: 0.65 }],
+        timing
+      )
+    );
+  }
+  if (view.shadeBack?.animate) {
+    anims.push(
+      view.shadeBack.animate(
+        [{ opacity: 0.68 }, { opacity: 0.68, offset: 0.5 }, { opacity: 0 }],
+        timing
+      )
+    );
+  }
+  if (view.shadowCast?.animate) {
+    const from = isNext ? "translateX(36%)" : "translateX(-36%)";
+    const to = isNext ? "translateX(-36%)" : "translateX(36%)";
+    anims.push(
+      view.shadowCast.animate(
+        [
+          { opacity: 0, transform: from },
+          { opacity: 0.85, transform: "translateX(0)", offset: 0.5 },
+          { opacity: 0, transform: to },
+        ],
+        timing
+      )
+    );
+  }
+
+  view.anims = anims;
+  leafAnim.onfinish = () => {
+    if (view.anims[0] !== leafAnim) return;
+    applyStaticSpread(view, toSpread, toIdx);
   };
-  bookFlipAnim.onfinish = cleanup;
-  bookFlipAnim.oncancel = cleanup;
-
-  if (pageTurnShadow?.animate) {
-    bookShadowAnim = pageTurnShadow.animate(
-      [
-        { opacity: 0 },
-        { opacity: 0.72, offset: 0.45 },
-        { opacity: 0 },
-      ],
-      { duration: 480, easing: "ease-out" }
-    );
-  }
-
-  if (artbookLightbox?.open && artbookLbSpread?.animate) {
-    lbFlipAnim?.cancel();
-    const tilt = isNext ? -14 : 14;
-    lbFlipAnim = artbookLbSpread.animate(
-      [
-        { transform: `rotateY(${tilt}deg) scale(0.985)`, opacity: 0.65 },
-        { transform: "rotateY(0deg) scale(1)", opacity: 1 },
-      ],
-      { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-    );
-  }
 }
 
 const spreadThumbs = spreads.map((spread, idx) => {
@@ -1411,46 +1563,13 @@ function renderSpread(idx, announce = true, scrollThumb = false) {
   const clamped = Math.max(0, Math.min(spreads.length - 1, idx));
   const prevIndex = spreadIndex;
   const prevSpread = spreads[prevIndex];
-  const shouldFlip = announce && clamped !== prevIndex && Boolean(prevSpread);
+  const spread = spreads[clamped];
+  const shouldFlip = announce && clamped !== prevIndex && Boolean(prevSpread) && !reduceMotionQuery.matches;
   spreadIndex = clamped;
-  const spread = spreads[spreadIndex];
-
-  if (shouldFlip) {
-    playBookPageTurn(prevSpread, spread, clamped > prevIndex ? 1 : -1);
-  }
-
-  openSpreadEl.classList.toggle("is-cover", spreadIndex === 0);
-
-  if (spread.kind === "wide" && spread.wide) {
-    bookPageLeft.hidden = true;
-    bookPageRight.hidden = true;
-    bookSpineCrease.hidden = true;
-    bookImgWide.hidden = false;
-    bookImgWide.src = spread.wide.src;
-    bookImgWide.alt = `WAR OF SAMUDERA — ${spread.label}`;
-  } else {
-    bookImgWide.hidden = true;
-    bookPageLeft.hidden = false;
-    bookSpineCrease.hidden = !spread.right;
-    bookPageRight.hidden = !spread.right;
-    if (spread.left) {
-      bookImgLeft.hidden = false;
-      bookImgLeft.src = spread.left.src;
-      bookImgLeft.alt = `WAR OF SAMUDERA — Page ${spread.left.number}`;
-    } else {
-      bookImgLeft.hidden = true;
-    }
-    if (spread.right) {
-      bookImgRight.hidden = false;
-      bookImgRight.src = spread.right.src;
-      bookImgRight.alt = `WAR OF SAMUDERA — Page ${spread.right.number}`;
-    } else {
-      bookImgRight.hidden = true;
-    }
-  }
 
   const counterText = `${String(spreadIndex + 1).padStart(2, "0")} \u2014 ${String(spreads.length).padStart(2, "0")}`;
   spreadCounterEl.textContent = counterText;
+  artbookLbCounter.textContent = counterText;
   spreadProgressEl.style.width = `${((spreadIndex + 1) / spreads.length) * 100}%`;
 
   bookPrevBtn.disabled = spreadIndex === 0;
@@ -1473,27 +1592,24 @@ function renderSpread(idx, announce = true, scrollThumb = false) {
     });
   }
 
-  if (artbookLightbox.open) {
-    artbookLbCounter.textContent = counterText;
-    if (spread.kind === "wide" && spread.wide) {
-      artbookLbLeft.hidden = true;
-      artbookLbRight.hidden = true;
-      artbookLbWide.hidden = false;
-      artbookLbWide.src = spread.wide.src;
-      artbookLbWide.alt = `WAR OF SAMUDERA — ${spread.label}`;
-    } else {
-      artbookLbWide.hidden = true;
-      artbookLbLeft.hidden = !spread.left;
-      artbookLbRight.hidden = !spread.right;
-      if (spread.left) {
-        artbookLbLeft.src = spread.left.src;
-        artbookLbLeft.alt = `WAR OF SAMUDERA — Page ${spread.left.number}`;
+  flipToken += 1;
+  const token = flipToken;
+  preloadNeighborSpreads(clamped);
+
+  if (!shouldFlip) {
+    applyStaticSpread(inlineBookView, spread, clamped);
+    applyStaticSpread(lightboxBookView, spread, clamped);
+  } else {
+    const dir = clamped > prevIndex ? 1 : -1;
+    Promise.race([preloadSpread(spread), new Promise((resolve) => setTimeout(resolve, 90))]).then(() => {
+      if (token !== flipToken) return;
+      runPhysicalPageTurn(inlineBookView, prevSpread, spread, dir, prevIndex, clamped);
+      if (artbookLightbox.open) {
+        runPhysicalPageTurn(lightboxBookView, prevSpread, spread, dir, prevIndex, clamped);
+      } else {
+        applyStaticSpread(lightboxBookView, spread, clamped);
       }
-      if (spread.right) {
-        artbookLbRight.src = spread.right.src;
-        artbookLbRight.alt = `WAR OF SAMUDERA — Page ${spread.right.number}`;
-      }
-    }
+    });
   }
 
   if (announce) {

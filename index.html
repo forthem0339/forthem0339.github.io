@@ -409,33 +409,41 @@
               <span class="page-stack-edge is-left" aria-hidden="true"></span>
               <span class="page-stack-edge is-right" aria-hidden="true"></span>
 
+              <div class="spread-pages-inner" id="spread-pages-inner">
+                <div class="book-page is-left" id="book-page-left">
+                  <span class="cover-spine-band" aria-hidden="true"></span>
+                  <img id="book-img-left" alt="" decoding="sync">
+                </div>
+                <div class="book-page is-right" id="book-page-right">
+                  <img id="book-img-right" alt="" decoding="sync">
+                </div>
+                <img id="book-img-wide" class="book-img-wide" alt="" decoding="sync" hidden>
+                <span class="book-spine-crease" id="book-spine-crease" aria-hidden="true"></span>
+                <div class="page-turn-shadow" id="page-turn-shadow" aria-hidden="true">
+                  <span class="turn-shadow-cast" id="turn-shadow-cast"></span>
+                </div>
+                <div class="page-flip-leaf" id="page-flip-leaf" aria-hidden="true" hidden>
+                  <div class="flip-face is-front">
+                    <div class="flip-media">
+                      <img id="flip-img-front" alt="" decoding="sync">
+                    </div>
+                    <span class="flip-curl-shade is-front" id="flip-shade-front"></span>
+                  </div>
+                  <div class="flip-face is-back">
+                    <div class="flip-media">
+                      <img id="flip-img-back" alt="" decoding="sync">
+                    </div>
+                    <span class="flip-curl-shade is-back" id="flip-shade-back"></span>
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="button"
                 class="spread-hit-area"
                 id="spread-expand-btn"
                 aria-label="Open artbook in fullscreen reader"
-              >
-                <span class="spread-pages-inner" id="spread-pages-inner">
-                  <span class="book-page is-left" id="book-page-left">
-                    <span class="cover-spine-band" aria-hidden="true"></span>
-                    <img id="book-img-left" alt="" decoding="async">
-                  </span>
-                  <span class="book-spine-crease" aria-hidden="true"></span>
-                  <span class="book-page is-right" id="book-page-right">
-                    <img id="book-img-right" alt="" decoding="async">
-                  </span>
-                  <img id="book-img-wide" class="book-img-wide" alt="" decoding="async" hidden>
-                  <span class="page-turn-shadow" id="page-turn-shadow" aria-hidden="true"></span>
-                  <span class="page-flip-leaf" id="page-flip-leaf" aria-hidden="true" hidden>
-                    <span class="flip-face is-front">
-                      <img id="flip-img-front" alt="" decoding="async">
-                    </span>
-                    <span class="flip-face is-back">
-                      <img id="flip-img-back" alt="" decoding="async">
-                    </span>
-                  </span>
-                </span>
-              </button>
+              ></button>
 
               <button type="button" class="book-paddle is-next" id="book-next" aria-label="Next spread">
                 <svg viewBox="0 0 14 16" width="14" height="16" aria-hidden="true">
@@ -787,9 +795,31 @@
 
       <div class="artbook-lb-stage">
         <div class="artbook-lb-spread" id="artbook-lb-spread">
-          <img id="artbook-lb-left" class="artbook-lb-img" alt="" decoding="async">
-          <img id="artbook-lb-right" class="artbook-lb-img" alt="" decoding="async">
-          <img id="artbook-lb-wide" class="artbook-lb-img is-wide" alt="" decoding="async" hidden>
+          <div class="book-page is-left" id="lb-page-left">
+            <img id="artbook-lb-left" alt="" decoding="sync">
+          </div>
+          <div class="book-page is-right" id="lb-page-right">
+            <img id="artbook-lb-right" alt="" decoding="sync">
+          </div>
+          <img id="artbook-lb-wide" class="book-img-wide" alt="" decoding="sync" hidden>
+          <span class="book-spine-crease" id="lb-spine-crease" aria-hidden="true"></span>
+          <div class="page-turn-shadow" id="lb-turn-shadow" aria-hidden="true">
+            <span class="turn-shadow-cast" id="lb-shadow-cast"></span>
+          </div>
+          <div class="page-flip-leaf" id="lb-flip-leaf" aria-hidden="true" hidden>
+            <div class="flip-face is-front">
+              <div class="flip-media">
+                <img id="lb-flip-front" alt="" decoding="sync">
+              </div>
+              <span class="flip-curl-shade is-front" id="lb-shade-front"></span>
+            </div>
+            <div class="flip-face is-back">
+              <div class="flip-media">
+                <img id="lb-flip-back" alt="" decoding="sync">
+              </div>
+              <span class="flip-curl-shade is-back" id="lb-shade-back"></span>
+            </div>
+          </div>
         </div>
       </div>
 
