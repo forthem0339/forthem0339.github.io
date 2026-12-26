@@ -1881,6 +1881,8 @@ function updateViewTitles() {
   document.title = VIEWS[currentView]?.title || VIEWS.art.title;
 }
 
+let langMetricsTimer = null;
+
 function setLanguage(lang, animate = true) {
   if (lang !== "en" && lang !== "ja") return;
   currentLang = lang;
@@ -1907,7 +1909,17 @@ function setLanguage(lang, animate = true) {
   applyDynamicLangLabels(animate);
   updateViewTitles();
   syncChromeMetrics();
+  syncVideoListIndicators(true);
   window.requestAnimationFrame(fitActiveIllustrationTitle);
+
+  clearTimeout(langMetricsTimer);
+  if (animate && !reduceMotionQuery.matches) {
+    langMetricsTimer = setTimeout(() => {
+      syncChromeMetrics();
+      syncVideoListIndicators(true);
+      fitActiveIllustrationTitle();
+    }, 410);
+  }
 }
 
 langButtons.forEach((btn) => {
