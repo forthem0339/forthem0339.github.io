@@ -221,6 +221,8 @@ function resolveHeadingId(scrollTargetId, viewKey) {
 function pauseActiveVideo() {
   const vid = document.getElementById("anim-video");
   if (vid && !vid.paused) vid.pause();
+  const amb = document.getElementById("anim-ambient-video");
+  if (amb && !amb.paused) amb.pause();
 }
 
 function applyViewState(viewKey, scrollTargetId = null) {
@@ -261,6 +263,8 @@ function applyViewState(viewKey, scrollTargetId = null) {
   if (viewKey === "art") {
     const targetId = scrollTargetId || "illustration";
     setActiveArtCategory(targetId);
+    if (typeof syncAmbientPlayback === "function") syncAmbientPlayback();
+    if (typeof scheduleAutoroll === "function") scheduleAutoroll();
     if (targetId === "illustration") {
       window.scrollTo({ top: 0, behavior: "auto" });
     } else {
@@ -274,6 +278,7 @@ function applyViewState(viewKey, scrollTargetId = null) {
       }
     }
   } else {
+    if (typeof scheduleAutoroll === "function") scheduleAutoroll();
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 }
@@ -373,6 +378,11 @@ const activeTitleEl = document.getElementById("active-art-title");
 const statusEl = document.getElementById("carousel-status");
 const prevBtn = document.getElementById("btn-prev");
 const nextBtn = document.getElementById("btn-next");
+const illusIndexCurrentEl = document.getElementById("illus-index-current");
+const illusIndexTotalEl = document.getElementById("illus-index-total");
+const illusIndexFillEl = document.getElementById("illus-index-fill");
+let lastRenderedIllusIndex = -1;
+let indexTickAnim = null;
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightbox-img");
@@ -511,6 +521,28 @@ function renderSlides(announce = false, instantBackdrop = false) {
   const activeItem = ILLUSTRATIONS[currentIndex];
   updateBackdrop(activeItem, instantBackdrop);
 
+  const paddedCurrent = String(currentIndex + 1).padStart(2, "0");
+  const paddedTotal = String(totalIllustrations).padStart(2, "0");
+  if (illusIndexTotalEl) illusIndexTotalEl.textContent = paddedTotal;
+  if (illusIndexFillEl) {
+    illusIndexFillEl.style.width = `${((currentIndex + 1) / totalIllustrations) * 100}%`;
+  }
+  if (illusIndexCurrentEl) {
+    const indexChanged = lastRenderedIllusIndex !== -1 && lastRenderedIllusIndex !== currentIndex;
+    illusIndexCurrentEl.textContent = paddedCurrent;
+    if (indexChanged && !instantBackdrop && !reduceMotionQuery.matches && illusIndexCurrentEl.animate) {
+      indexTickAnim?.cancel();
+      indexTickAnim = illusIndexCurrentEl.animate(
+        [
+          { transform: "translateY(-6px)", opacity: 0.35 },
+          { transform: "translateY(0)", opacity: 1 },
+        ],
+        { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    }
+  }
+  lastRenderedIllusIndex = currentIndex;
+
   if (lightbox.open) updateLightboxContent();
 
   const nextTitle = activeItem.title;
@@ -536,14 +568,75 @@ function renderSlides(announce = false, instantBackdrop = false) {
   }
 }
 
+const illusSectionEl = document.getElementById("illustration");
+const carouselControlsEl = illusSectionEl?.querySelector(".carousel-controls");
+const autorollBtn = document.getElementById("btn-autoroll");
+const autorollIconPause = autorollBtn?.querySelector(".icon-autoroll-pause");
+const autorollIconPlay = autorollBtn?.querySelector(".icon-autoroll-play");
+
+const AUTOROLL_INTERVAL_MS = 3000;
+const canHoverAutoroll = window.matchMedia("(hover: hover)");
+let autorollUserPaused = reduceMotionQuery.matches;
+let autorollHoverPaused = false;
+let autorollFocusPaused = false;
+let illusStageInView = true;
+let autorollTimer = null;
+
+function canAutorollRun() {
+  return (
+    !autorollUserPaused &&
+    !reduceMotionQuery.matches &&
+    !document.body.classList.contains("is-gate-locked") &&
+    currentView === "art" &&
+    illusStageInView &&
+    !document.hidden &&
+    !lightbox.open &&
+    !dragState &&
+    !autorollHoverPaused &&
+    !autorollFocusPaused
+  );
+}
+
+function syncAutorollButton() {
+  if (!autorollBtn) return;
+  const paused = autorollUserPaused || reduceMotionQuery.matches;
+  autorollBtn.dataset.paused = String(paused);
+  const label = currentLang === "ja"
+    ? (paused ? "自動スライドを再開" : "自動スライドを一時停止")
+    : (paused ? "Resume auto-scroll" : "Pause auto-scroll");
+  autorollBtn.setAttribute("aria-label", label);
+}
+
+function stopAutorollTimer() {
+  clearTimeout(autorollTimer);
+  autorollTimer = null;
+}
+
+function scheduleAutoroll() {
+  stopAutorollTimer();
+  if (!canAutorollRun()) return;
+  autorollTimer = setTimeout(() => {
+    autorollTimer = null;
+    if (canAutorollRun()) {
+      goTo(currentIndex + 1, false);
+    }
+    scheduleAutoroll();
+  }, AUTOROLL_INTERVAL_MS);
+}
+
 function goTo(targetIndex, announce = true) {
   const normalized = ((targetIndex % totalIllustrations) + totalIllustrations) % totalIllustrations;
-  if (normalized === currentIndex) return;
+  if (normalized === currentIndex) {
+    scheduleAutoroll();
+    return;
+  }
   currentIndex = normalized;
   renderSlides(announce, false);
+  scheduleAutoroll();
 }
 
 function openLightbox(idx) {
+  stopAutorollTimer();
   currentIndex = idx;
   updateLightboxContent();
   lightbox.removeAttribute("data-closing");
@@ -553,6 +646,60 @@ function openLightbox(idx) {
   if (next) new Image().src = next.fullSrc;
   if (prev) new Image().src = prev.fullSrc;
 }
+
+lightbox.addEventListener("close", scheduleAutoroll);
+
+autorollBtn?.addEventListener("click", () => {
+  autorollUserPaused = !autorollUserPaused;
+  syncAutorollButton();
+  scheduleAutoroll();
+});
+
+if (illusSectionEl && window.IntersectionObserver) {
+  const illusObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.target !== illusSectionEl) continue;
+        illusStageInView = entry.isIntersecting;
+        scheduleAutoroll();
+      }
+    },
+    { threshold: 0.25 }
+  );
+  illusObserver.observe(illusSectionEl);
+}
+
+[track, carouselControlsEl].forEach((el) => {
+  if (!el) return;
+  el.addEventListener("mouseenter", () => {
+    if (!canHoverAutoroll.matches) return;
+    autorollHoverPaused = true;
+    stopAutorollTimer();
+  });
+  el.addEventListener("mouseleave", () => {
+    if (!canHoverAutoroll.matches) return;
+    autorollHoverPaused = false;
+    scheduleAutoroll();
+  });
+});
+
+illusSectionEl?.addEventListener("focusin", () => {
+  autorollFocusPaused = true;
+  stopAutorollTimer();
+});
+illusSectionEl?.addEventListener("focusout", (event) => {
+  if (illusSectionEl.contains(event.relatedTarget)) return;
+  autorollFocusPaused = false;
+  scheduleAutoroll();
+});
+
+document.addEventListener("visibilitychange", scheduleAutoroll);
+reduceMotionQuery.addEventListener?.("change", () => {
+  if (reduceMotionQuery.matches) autorollUserPaused = true;
+  syncAutorollButton();
+  scheduleAutoroll();
+});
+syncAutorollButton();
 
 bindDialogDismiss(lightbox);
 lightboxClose.addEventListener("click", () => closeTopLayer(lightbox));
@@ -700,6 +847,7 @@ track.addEventListener("dragstart", (event) => event.preventDefault());
 
 track.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "mouse" && event.button !== 0) return;
+  stopAutorollTimer();
   dragState = {
     id: event.pointerId,
     startX: event.clientX,
@@ -762,6 +910,7 @@ function finishTrackDrag(event) {
       goTo(currentIndex + dir, true);
     }
   }
+  scheduleAutoroll();
 }
 
 track.addEventListener("pointerup", finishTrackDrag);
@@ -793,8 +942,53 @@ renderSlides(false, true);
 // 1B. ART — ANIMATION (VHS Screening Theater + Waveform Deck + Sliding Rack)
 // ==========================================
 const cinemaCanvas = document.getElementById("cinema-canvas");
-const animAmbient = document.getElementById("anim-ambient");
+const animSectionEl = document.getElementById("animation");
+const animAmbientVideo = document.getElementById("anim-ambient-video");
 const animVideo = document.getElementById("anim-video");
+let animStageInView = false;
+
+if (animAmbientVideo) {
+  animAmbientVideo.muted = true;
+  animAmbientVideo.defaultMuted = true;
+  animAmbientVideo.volume = 0;
+}
+
+function syncAmbientPlayback() {
+  if (!animAmbientVideo) return;
+  const hasSrc = Boolean(animAmbientVideo.getAttribute("src"));
+  const shouldPlay =
+    currentView === "art" &&
+    animStageInView &&
+    !document.hidden &&
+    !reduceMotionQuery.matches &&
+    hasSrc;
+  if (shouldPlay) {
+    animAmbientVideo.muted = true;
+    animAmbientVideo.defaultMuted = true;
+    animAmbientVideo.volume = 0;
+    if (animAmbientVideo.paused) {
+      animAmbientVideo.play().catch(() => {});
+    }
+  } else if (!animAmbientVideo.paused) {
+    animAmbientVideo.pause();
+  }
+}
+
+if (animSectionEl && window.IntersectionObserver) {
+  const ambientObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.target !== animSectionEl) continue;
+        animStageInView = entry.isIntersecting;
+        syncAmbientPlayback();
+      }
+    },
+    { threshold: 0.18 }
+  );
+  ambientObserver.observe(animSectionEl);
+}
+document.addEventListener("visibilitychange", syncAmbientPlayback);
+reduceMotionQuery.addEventListener?.("change", syncAmbientPlayback);
 const cinemaPlayTrigger = document.getElementById("cinema-play-trigger");
 const animTitleEl = document.getElementById("anim-active-title");
 const animInlineListEl = document.getElementById("anim-inline-list");
@@ -1051,13 +1245,21 @@ function applyClipAspect(width, height, posterUrl) {
   cinemaCanvas.style.setProperty("--video-aspect", isSquare ? "1 / 1" : `${w} / ${h}`);
   cinemaCanvas.style.setProperty("--video-ratio", ratio.toFixed(6));
   cinemaCanvas.dataset.aspect = isSquare ? "1:1" : "16:9";
-  if (animAmbient && posterUrl && animAmbient.getAttribute("src") !== posterUrl) {
-    animAmbient.src = posterUrl;
+  if (animAmbientVideo && posterUrl && animAmbientVideo.getAttribute("poster") !== posterUrl) {
+    animAmbientVideo.poster = posterUrl;
   }
 }
 
 function loadVideoSource(clip) {
   applyClipAspect(clip.width, clip.height, clip.poster);
+  if (animAmbientVideo && animAmbientVideo.getAttribute("src") !== clip.src) {
+    animAmbientVideo.muted = true;
+    animAmbientVideo.defaultMuted = true;
+    animAmbientVideo.volume = 0;
+    animAmbientVideo.poster = clip.poster;
+    animAmbientVideo.src = clip.src;
+    animAmbientVideo.load();
+  }
   if (videoLazyActivated) {
     animVideo.poster = clip.poster;
     animVideo.src = clip.src;
@@ -1082,6 +1284,10 @@ function selectAnimation(idx, autoplay = false, announce = true) {
   animVideo.pause();
   loadVideoSource(clip);
   animVideo.currentTime = 0;
+  if (animAmbientVideo && clipChanged) {
+    try { animAmbientVideo.currentTime = 0; } catch {}
+  }
+  syncAmbientPlayback();
   cinemaCanvas.classList.remove("is-playing");
   animTogglePlayBtn.setAttribute("aria-pressed", "false");
   animTogglePlayBtn.setAttribute("aria-label", `Play ${clip.title}`);
@@ -1193,6 +1399,15 @@ animVideo.addEventListener("play", () => {
   cinemaCanvas.classList.add("is-playing");
   animTogglePlayBtn.setAttribute("aria-pressed", "true");
   animTogglePlayBtn.setAttribute("aria-label", "Pause animation");
+  if (animAmbientVideo && Math.abs((animAmbientVideo.currentTime || 0) - (animVideo.currentTime || 0)) > 0.25) {
+    try { animAmbientVideo.currentTime = animVideo.currentTime; } catch {}
+  }
+  syncAmbientPlayback();
+});
+animVideo.addEventListener("seeked", () => {
+  if (animAmbientVideo && Number.isFinite(animVideo.currentTime)) {
+    try { animAmbientVideo.currentTime = animVideo.currentTime; } catch {}
+  }
 });
 animVideo.addEventListener("pause", () => {
   cinemaCanvas.classList.remove("is-playing");
@@ -2026,6 +2241,7 @@ function setLanguage(lang, animate = true) {
   updateViewTitles();
   syncChromeMetrics();
   syncVideoListIndicators(true);
+  if (typeof syncAutorollButton === "function") syncAutorollButton();
   window.requestAnimationFrame(fitActiveIllustrationTitle);
 
   clearTimeout(langMetricsTimer);
@@ -2061,3 +2277,278 @@ if (initialHash === "app") {
 } else {
   applyViewState("art");
 }
+
+// ==========================================
+// Multi-Plane 3D Industrial Hangar Blast-Gate Loader
+// ==========================================
+(function runIndustrialGateLoader() {
+  const gateEl = document.getElementById("industrial-gate");
+  const gateWorldEl = document.getElementById("gate-world");
+  const gateBarFill = document.getElementById("gate-bar-fill");
+  const gatePctEl = document.getElementById("gate-pct");
+  const gateStatusText = document.getElementById("gate-status-text");
+  const gateA11yStatus = document.getElementById("gate-a11y-status");
+
+  if (!gateEl) {
+    document.body.classList.remove("is-gate-locked");
+    scheduleAutoroll();
+    return;
+  }
+
+  const labelLoading = currentLang === "ja" ? "読込中" : "CACHE";
+  const labelReady = currentLang === "ja" ? "完了" : "READY";
+  if (gateStatusText) gateStatusText.textContent = labelLoading;
+  if (gateA11yStatus) {
+    gateA11yStatus.textContent = currentLang === "ja" ? "ポートフォリオを読み込み中" : "Loading portfolio assets";
+  }
+
+  const uniqueUrls = new Set();
+  const tasks = [];
+
+  function preloadImage(src) {
+    if (!src || uniqueUrls.has(src)) return null;
+    uniqueUrls.add(src);
+    return () => new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      const done = () => resolve();
+      if (img.decode) {
+        img.decode().then(done).catch(done);
+      } else {
+        img.onload = done;
+        img.onerror = done;
+      }
+      setTimeout(done, 4500);
+    });
+  }
+
+  // 1. Display font (+ Japanese fonts eagerly when lang="ja")
+  if (document.fonts?.load) {
+    tasks.push(() => Promise.race([
+      document.fonts.load('400 24px "Spectrashell"').catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]));
+    if (currentLang === "ja") {
+      tasks.push(() => Promise.race([
+        document.fonts.load('400 24px "Makinas 4 Flat"').catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]));
+      tasks.push(() => Promise.race([
+        document.fonts.load('400 16px "Kiwi Maru"').catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]));
+    }
+  }
+
+  // 2. Initial 10 illustration carousel cards (slot -4..+5)
+  for (let i = 0; i < totalIllustrations; i++) {
+    const off = shortestSignedOffset(i, 0, totalIllustrations);
+    if (off >= -4 && off <= 5) {
+      const fn = preloadImage(ILLUSTRATIONS[i]?.cardSrc);
+      if (fn) tasks.push(fn);
+    }
+  }
+
+  // 3. All 4 animation poster WebPs
+  ANIMATIONS.forEach((clip) => {
+    const fn = preloadImage(clip?.poster);
+    if (fn) tasks.push(fn);
+  });
+
+  // 4. Active ambient sneak-peek video loadeddata (capped at 1800ms)
+  if (animAmbientVideo && animAmbientVideo.getAttribute("src")) {
+    tasks.push(() => new Promise((resolve) => {
+      if (animAmbientVideo.readyState >= 2) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        animAmbientVideo.removeEventListener("loadeddata", finish);
+        animAmbientVideo.removeEventListener("canplay", finish);
+        animAmbientVideo.removeEventListener("error", finish);
+        resolve();
+      };
+      animAmbientVideo.addEventListener("loadeddata", finish, { once: true });
+      animAmbientVideo.addEventListener("canplay", finish, { once: true });
+      animAmbientVideo.addEventListener("error", finish, { once: true });
+      setTimeout(finish, 1800);
+    }));
+  }
+
+  // 5. First 3 artbook spreads + first 8 artbook thumbnails
+  const spreads = ARTBOOK?.spreads || [];
+  spreads.slice(0, 3).forEach((sp) => {
+    [sp.left?.src, sp.right?.src, sp.wide?.src].forEach((url) => {
+      const fn = preloadImage(url);
+      if (fn) tasks.push(fn);
+    });
+  });
+  let thumbCount = 0;
+  for (const sp of spreads) {
+    if (thumbCount >= 8) break;
+    for (const url of [sp.left?.thumb, sp.right?.thumb, sp.wide?.thumb]) {
+      if (!url || thumbCount >= 8) continue;
+      const fn = preloadImage(url);
+      if (fn) {
+        tasks.push(fn);
+        thumbCount += 1;
+      }
+    }
+  }
+
+  // 6. App & Profile hero WebPs
+  [
+    "./assets/apps/anki-attack/icon.webp",
+    "./assets/apps/anki-attack/desktop-landscape.webp",
+    "./assets/apps/anki-attack/mobile-01-menu.webp",
+    "./assets/profile/avatar.webp",
+  ].forEach((url) => {
+    const fn = preloadImage(url);
+    if (fn) tasks.push(fn);
+  });
+
+  const totalTasks = Math.max(1, tasks.length);
+  let completedTasks = 0;
+  let targetProgress = 0;
+  let displayProgress = 0;
+  let gateClosed = false;
+  let finishTriggered = false;
+  const startedAt = performance.now();
+  const minFloorMs = 950;
+  const hardTimeoutMs = 6500;
+
+  // Damped 3D camera parallax (desktop pointers only)
+  let targetNx = 0;
+  let targetNy = 0;
+  let curNx = 0;
+  let curNy = 0;
+  const enableParallax = !reduceMotionQuery.matches && window.matchMedia("(hover: hover)").matches;
+
+  function onGatePointerMove(event) {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    targetNx = ((event.clientX / w) - 0.5) * 2;
+    targetNy = ((event.clientY / h) - 0.5) * 2;
+  }
+  if (enableParallax) {
+    window.addEventListener("pointermove", onGatePointerMove, { passive: true });
+  }
+
+  function renderCamera() {
+    if (!gateWorldEl || reduceMotionQuery.matches) return;
+    curNx += (targetNx - curNx) * 0.08;
+    curNy += (targetNy - curNy) * 0.08;
+    const camZ = (displayProgress / 100) * 34;
+    const camX = -curNx * 12;
+    const camY = -curNy * 8;
+    const camRy = curNx * 2.2;
+    const camRx = -curNy * 1.4;
+    gateWorldEl.style.setProperty("--cam-z", `${camZ.toFixed(2)}px`);
+    gateWorldEl.style.setProperty("--cam-x", `${camX.toFixed(2)}px`);
+    gateWorldEl.style.setProperty("--cam-y", `${camY.toFixed(2)}px`);
+    gateWorldEl.style.setProperty("--cam-ry", `${camRy.toFixed(2)}deg`);
+    gateWorldEl.style.setProperty("--cam-rx", `${camRx.toFixed(2)}deg`);
+  }
+
+  function renderProgress(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    if (gateBarFill) gateBarFill.style.width = `${clamped.toFixed(1)}%`;
+    if (gatePctEl) gatePctEl.textContent = `${clamped.toFixed(1).padStart(4, "0")}%`;
+  }
+
+  function cleanupGateListeners() {
+    if (enableParallax) {
+      window.removeEventListener("pointermove", onGatePointerMove);
+    }
+  }
+
+  function unlockAndRemoveGate() {
+    if (gateClosed) return;
+    gateClosed = true;
+    renderProgress(100);
+    if (gateStatusText) gateStatusText.textContent = labelReady;
+    if (gateA11yStatus) {
+      gateA11yStatus.textContent = currentLang === "ja" ? "読み込み完了" : "Portfolio ready";
+    }
+    cleanupGateListeners();
+
+    if (reduceMotionQuery.matches) {
+      gateEl.classList.add("is-reduced-exit");
+      setTimeout(() => {
+        document.body.classList.remove("is-gate-locked");
+        gateEl.remove();
+        syncAmbientPlayback();
+        scheduleAutoroll();
+      }, 220);
+      return;
+    }
+
+    // Beat 1: t=0ms — latches snap outward, lintel beacon locks lime
+    gateEl.classList.add("is-unlocking");
+    // Beat 2: t=200ms — cross-beam drops, diagonal girder retracts, sight-window leaves part, deep core fades
+    setTimeout(() => {
+      gateEl.classList.add("is-opening");
+      syncAmbientPlayback();
+    }, 200);
+    // Beat 3: t=300ms — camera flies forward past foreground ribs through open archway
+    setTimeout(() => {
+      gateEl.classList.add("is-flying");
+    }, 300);
+    // Cleanup: t=1020ms — unlock body & start 3s illustration auto-scroll
+    setTimeout(() => {
+      document.body.classList.remove("is-gate-locked");
+      gateEl.remove();
+      scheduleAutoroll();
+      if (currentLang !== "ja" && document.fonts?.load) {
+        setTimeout(() => {
+          document.fonts.load('400 24px "Makinas 4 Flat"').catch(() => {});
+          document.fonts.load('400 16px "Kiwi Maru"').catch(() => {});
+        }, 1200);
+      }
+    }, 1020);
+  }
+
+  function scheduleFinish() {
+    if (finishTriggered) return;
+    finishTriggered = true;
+    targetProgress = 100;
+    const elapsed = performance.now() - startedAt;
+    const waitMs = Math.max(0, minFloorMs - elapsed);
+    setTimeout(() => {
+      displayProgress = 100;
+      renderProgress(100);
+      renderCamera();
+      unlockAndRemoveGate();
+    }, waitMs);
+  }
+
+  function tick() {
+    if (gateClosed) return;
+    displayProgress += (targetProgress - displayProgress) * 0.16;
+    if (Math.abs(targetProgress - displayProgress) < 0.15) {
+      displayProgress = targetProgress;
+    }
+    renderProgress(displayProgress);
+    renderCamera();
+    if (!gateClosed) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // Bounded hard fail-safe timeout
+  setTimeout(scheduleFinish, hardTimeoutMs);
+
+  Promise.allSettled(
+    tasks.map((run) =>
+      Promise.resolve()
+        .then(run)
+        .finally(() => {
+          completedTasks += 1;
+          targetProgress = Math.min(100, (completedTasks / totalTasks) * 100);
+        })
+    )
+  ).then(scheduleFinish);
+})();
