@@ -7,6 +7,14 @@
 }
 
 @font-face {
+  font-family: "Makinas 4 Square";
+  src: url("./fonts/Makinas-4-Square.otf") format("opentype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Makinas 4 Flat";
   src: url("./fonts/Makinas-4-Flat.otf") format("opentype");
   font-weight: 400 700;
@@ -73,10 +81,6 @@ body {
   overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
-}
-
-body.is-gate-locked {
-  overflow: hidden;
 }
 
 .visually-hidden {
@@ -221,70 +225,73 @@ body.is-gate-locked {
 }
 
 html[lang="ja"] {
-  --font-jp-display: "Makinas 4 Flat", "Spectrashell", sans-serif;
+  --font-jp-display: "Makinas 4 Square", "Makinas 4 Flat", "Spectrashell", sans-serif;
   --font-body: "Kiwi Maru", "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif;
   line-break: strict;
   font-weight: 400;
   font-variation-settings: normal;
-  font-synthesis-weight: none;
 }
 
-:where(html[lang="ja"]) .stage-heading,
-:where(html[lang="ja"]) .anim-section-title,
-:where(html[lang="ja"]) .category-card.is-active .category-name,
-:where(html[lang="ja"]) .nav-item-wrap.is-active .nav-link,
-:where(html[lang="ja"]) .btn-chamfer-primary,
-:where(html[lang="ja"]) .cinema-play-trigger,
-:where(html[lang="ja"]) .dock-title,
-:where(html[lang="ja"]) .vhs-rack-heading,
-:where(html[lang="ja"]) .profile-tag,
-:where(html[lang="ja"]) .cart-label,
-:where(html[lang="ja"]) .gate-status-text {
+html[lang="ja"] .nav-link,
+html[lang="ja"] .nav-locked-btn,
+html[lang="ja"] .category-name,
+html[lang="ja"] .stage-heading,
+html[lang="ja"] .anim-section-title,
+html[lang="ja"] .btn-chamfer-primary,
+html[lang="ja"] .cinema-play-trigger,
+html[lang="ja"] .game-cartridge.is-active .cart-label {
   font-family: var(--font-jp-display);
-  font-weight: 400;
+  font-weight: 700;
   font-variation-settings: normal;
-  font-synthesis-weight: none;
+  font-synthesis-weight: auto;
   letter-spacing: 0.05em;
 }
 
-:where(html[lang="ja"]) .monograph-summary,
-:where(html[lang="ja"]) .app-build-desc,
-:where(html[lang="ja"]) .profile-bio-text,
-:where(html[lang="ja"]) .monograph-kicker,
-:where(html[lang="ja"]) .meta-label,
-:where(html[lang="ja"]) .spec-tile dt,
-:where(html[lang="ja"]) .locked-toast {
-  font-family: var(--font-body);
+html[lang="ja"] .nav-link:not([aria-current="page"]),
+html[lang="ja"] .nav-locked-btn,
+html[lang="ja"] .category-card:not(.is-active) .category-name {
   font-weight: 400;
-  font-variation-settings: normal;
   font-synthesis-weight: none;
 }
 
-:where(html[lang="ja"]) .nav-link:not([aria-current="page"]),
-:where(html[lang="ja"]) .nav-locked-btn,
-:where(html[lang="ja"]) .category-card:not(.is-active) .category-name,
-:where(html[lang="ja"]) .btn-outline-action,
-:where(html[lang="ja"]) .meta-value,
-:where(html[lang="ja"]) .spec-tile dd,
-:where(html[lang="ja"]) .status-chip,
-:where(html[lang="ja"]) .vp-toggle-btn,
-:where(html[lang="ja"]) .console-live-tag,
-:where(html[lang="ja"]) .screen-tab-btn {
+html[lang="ja"] .btn-outline-action,
+html[lang="ja"] .dock-title,
+html[lang="ja"] .vhs-rack-heading,
+html[lang="ja"] .profile-tag,
+html[lang="ja"] .cart-label,
+html[lang="ja"] .meta-value,
+html[lang="ja"] .spec-tile dd,
+html[lang="ja"] .status-chip,
+html[lang="ja"] .vp-toggle-btn,
+html[lang="ja"] .screen-tab-btn {
   font-family: var(--font-body);
   font-weight: 500;
   font-variation-settings: normal;
   font-synthesis-weight: none;
 }
 
-:where(html[lang="ja"]) .lang-btn,
-:where(html[lang="ja"]) .stage-art-title,
-:where(html[lang="ja"]) .tape-title,
-:where(html[lang="ja"]) .tape-duration,
-:where(html[lang="ja"]) .anim-time,
-:where(html[lang="ja"]) .index-hud-sep,
-:where(html[lang="ja"]) .index-hud-total,
-:where(html[lang="ja"]) .gate-pct,
-:where(html[lang="ja"]) .console-url-bar {
+html[lang="ja"] .monograph-summary,
+html[lang="ja"] .app-build-desc,
+html[lang="ja"] .profile-bio-text,
+html[lang="ja"] .monograph-kicker,
+html[lang="ja"] .meta-label,
+html[lang="ja"] .spec-tile dt,
+html[lang="ja"] .console-live-tag,
+html[lang="ja"] .locked-toast {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-variation-settings: normal;
+  font-synthesis-weight: none;
+}
+
+html[lang="ja"] .lang-btn,
+html[lang="ja"] .stage-art-title,
+html[lang="ja"] .tape-title,
+html[lang="ja"] .tape-duration,
+html[lang="ja"] .anim-time,
+html[lang="ja"] .index-hud-sep,
+html[lang="ja"] .index-hud-total,
+html[lang="ja"] .console-url-bar {
   font-family: "Bahnschrift", "Segoe UI", sans-serif;
 }
 
@@ -1787,26 +1794,28 @@ html[lang="ja"] {
   }
 
   html[lang="ja"] .nav-list {
-    gap: 4px;
+    gap: 2px;
     flex-wrap: nowrap;
   }
 
   html[lang="ja"] .nav-link {
-    padding: 8px 8px;
-    font-size: clamp(12.5px, 3.4vw, 14.5px);
+    padding: 8px 6px;
+    font-size: clamp(11.5px, 3.2vw, 14px);
+    letter-spacing: 0.02em;
   }
 
   html[lang="ja"] .nav-item-wrap.is-active .nav-link,
   html[lang="ja"] .nav-link[aria-current="page"] {
-    padding: 9px 15px;
+    padding: 9px 13px;
     clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   }
 
   html[lang="ja"] .nav-locked-btn {
-    padding: 7px 8px;
+    padding: 7px 7px;
     min-height: 34px;
-    gap: 5px;
-    font-size: clamp(11.5px, 3.1vw, 13px);
+    gap: 4px;
+    font-size: clamp(11px, 2.9vw, 12.5px);
+    letter-spacing: 0.02em;
   }
 
   #view-art {
@@ -5520,666 +5529,6 @@ html[lang="ja"] {
 
 @media (prefers-reduced-motion: reduce) {
   .index-hud-fill {
-    transition: none;
-  }
-}
-
-/* =========================================================
-   3D Industrial Blast-Gate Cache Loader (Honkai Impact 3rd Inspired)
-   ========================================================= */
-.industrial-gate {
-  --portal-w: min(54vw, 660px);
-  --portal-h: min(68vh, 620px);
-  --portal-pad: 36px;
-  --gate-px: 50%;
-  --gate-py: 50%;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  perspective: 680px;
-  perspective-origin: var(--gate-px) var(--gate-py);
-  overflow: hidden;
-  background: transparent;
-  opacity: 1;
-}
-
-.gate-world {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: translate3d(var(--cam-x, 0px), var(--cam-y, 0px), var(--cam-z, 0px))
-    rotateX(var(--cam-rx, 0deg))
-    rotateY(var(--cam-ry, 0deg));
-  will-change: transform;
-}
-
-/* Shared 3D plane anchor */
-.gate-plane {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Plane Z = -520px: Deep Hangar / Elevator Core Vault */
-.gate-plane-core {
-  inset: -45vh -45vw;
-  transform: translateZ(-520px);
-  transition: opacity 420ms ease-out;
-  background: #07090D;
-}
-
-.gate-core-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Plane Z = -360px: Mid-Shaft Hydraulic Cylinders & Catwalk Truss */
-.gate-plane-shaft {
-  display: grid;
-  place-items: center;
-  transform: translateZ(-360px);
-  transition: opacity 380ms ease-out, transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.gate-shaft-svg {
-  width: calc(var(--portal-w) * 1.48);
-  height: calc(var(--portal-h) * 1.48);
-}
-
-/* Plane Z = -260px: Interlocking Diagonal Blast Leaves WITH Sight-Window Cutouts */
-.gate-plane-leaves {
-  display: grid;
-  place-items: center;
-  transform: translateZ(-260px);
-}
-
-.gate-leaf-slot {
-  position: relative;
-  width: calc(var(--portal-w) + 28px);
-  height: calc(var(--portal-h) + 28px);
-}
-
-.gate-leaf {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-  transition: transform 680ms cubic-bezier(0.66, 0, 0.22, 1);
-}
-
-.gate-leaf-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Plane Z = -220px: Heavy Diagonal Structural I-Beam Truss Girder */
-.gate-plane-girder {
-  display: grid;
-  place-items: center;
-  transform: translateZ(-220px);
-}
-
-.gate-girder-bar {
-  width: calc(hypot(var(--portal-w), var(--portal-h)) * 0.94);
-  width: min(860px, calc(var(--portal-w) * 1.38));
-  height: clamp(54px, 7.6vh, 78px);
-  transform: rotate(36deg);
-  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.72));
-  will-change: transform;
-  transition: transform 620ms cubic-bezier(0.68, 0, 0.2, 1);
-}
-
-.gate-girder-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Plane Z = -180px: Heavy Octagonal Bulkhead Archway + Integrated Cross-Beam */
-.gate-plane-arch {
-  transform: translateZ(-180px);
-}
-
-.arch-bulkhead {
-  position: absolute;
-  background:
-    linear-gradient(180deg, #171C24 0%, #11151C 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-
-.arch-bulkhead.is-top {
-  top: -45vh;
-  left: -45vw;
-  right: -45vw;
-  bottom: calc(50% + var(--portal-h) / 2);
-  border-bottom: 3px solid #2A3240;
-}
-
-.arch-bulkhead.is-bottom {
-  top: calc(50% + var(--portal-h) / 2);
-  left: -45vw;
-  right: -45vw;
-  bottom: -45vh;
-  border-top: 3px solid #2A3240;
-}
-
-.arch-bulkhead.is-left {
-  top: calc(50% - var(--portal-h) / 2);
-  bottom: calc(50% - var(--portal-h) / 2);
-  left: -45vw;
-  right: calc(50% + var(--portal-w) / 2);
-  border-right: 3px solid #2A3240;
-  background:
-    linear-gradient(90deg, #0D1016 0%, #181D26 88%, #202734 100%);
-}
-
-.arch-bulkhead.is-right {
-  top: calc(50% - var(--portal-h) / 2);
-  bottom: calc(50% - var(--portal-h) / 2);
-  left: calc(50% + var(--portal-w) / 2);
-  right: -45vw;
-  border-left: 3px solid #2A3240;
-  background:
-    linear-gradient(270deg, #0D1016 0%, #181D26 88%, #202734 100%);
-}
-
-.arch-portal-frame {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--portal-w);
-  height: var(--portal-h);
-  transform: translate(-50%, -50%);
-}
-
-.arch-oct-corners {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* Integrated Top Lintel Visor */
-.arch-lintel {
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 26px 8px;
-  background: #0F131A;
-  border: 2px solid #3C4658;
-  border-top: 0;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
-  white-space: nowrap;
-}
-
-.arch-lintel-mark {
-  font-size: 13px;
-  line-height: 1;
-  color: #5C677A;
-  transition: color 180ms ease-out;
-}
-
-.arch-lintel-title {
-  font-family: var(--font-display);
-  font-size: clamp(20px, 2.1vw, 28px);
-  letter-spacing: 0.14em;
-  line-height: 1;
-  color: #E7ECF3;
-}
-
-/* Left & Right Locking Latch Pistons */
-.arch-latch {
-  position: absolute;
-  top: 50%;
-  width: 24px;
-  height: 86px;
-  margin-top: -43px;
-  background: #232A36;
-  border: 2px solid #4A5568;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease-out;
-}
-
-.arch-latch::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-  background: #4C5818;
-  transition: background-color 180ms ease-out;
-}
-
-.arch-latch.is-left {
-  left: -12px;
-}
-
-.arch-latch.is-right {
-  right: -12px;
-}
-
-/* Integrated Lower Structural Cross-Beam Progress Instrument */
-.arch-cross-beam {
-  position: absolute;
-  left: -18px;
-  right: -18px;
-  bottom: 13%;
-  height: clamp(66px, 9.6vh, 84px);
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
-  align-items: stretch;
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.78));
-  will-change: transform;
-  transition: transform 380ms cubic-bezier(0.68, 0, 0.22, 1);
-}
-
-.beam-bracket {
-  background: #222936;
-  border: 2px solid #4A5569;
-  position: relative;
-}
-
-.beam-bracket::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  transform: translate(-50%, -50%);
-  background: #5E6A80;
-  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
-}
-
-.beam-instrument {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  background: #0B0E14;
-  border-top: 3px solid #3D4657;
-  border-bottom: 3px solid #3D4657;
-}
-
-.gate-meta-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.gate-status-text {
-  font-family: var(--font-display);
-  font-size: clamp(16px, 1.55vw, 22px);
-  letter-spacing: 0.1em;
-  color: #DCE3ED;
-  line-height: 1;
-}
-
-:where(html[lang="ja"]) .gate-status-text {
-  font-family: var(--font-jp-display);
-  font-weight: 400;
-  font-size: clamp(14px, 1.4vw, 18px);
-}
-
-.gate-pct {
-  font-family: var(--font-body);
-  font-size: clamp(16px, 1.55vw, 21px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-  line-height: 1;
-}
-
-.gate-bar-track {
-  width: 100%;
-  height: 10px;
-  background: #171C26;
-  border: 1px solid #2F3847;
-  overflow: hidden;
-  position: relative;
-}
-
-.gate-bar-fill {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-}
-
-.gate-bar-ruler {
-  width: 100%;
-  height: 4px;
-  background: repeating-linear-gradient(
-    to right,
-    #3D4657 0px,
-    #3D4657 1px,
-    transparent 1px,
-    transparent 14px
-  );
-  opacity: 0.72;
-}
-
-/* 3D Corridor Enclosure Walls (Z = -180px sweeping forward to Z = +372px) */
-.gate-corridor-wall {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 580px;
-  height: calc(var(--portal-h) + 220px);
-  margin-top: calc(-0.5 * (var(--portal-h) + 220px));
-  pointer-events: none;
-  border-color: #2B3342;
-}
-
-.gate-corridor-wall.is-left {
-  transform-origin: right center;
-  transform: translate3d(calc(-0.5 * var(--portal-w) - var(--portal-pad) - 580px), 0, -180px) rotateY(72deg);
-  background:
-    linear-gradient(to left, #0B0E14 0%, #19202B 45%, #232B38 100%);
-  border-right: 3px solid #353E50;
-}
-
-.gate-corridor-wall.is-right {
-  transform-origin: left center;
-  transform: translate3d(calc(0.5 * var(--portal-w) + var(--portal-pad)), 0, -180px) rotateY(-72deg);
-  background:
-    linear-gradient(to right, #0B0E14 0%, #19202B 45%, #232B38 100%);
-  border-left: 3px solid #353E50;
-}
-
-.corridor-bay-ribs {
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      to right,
-      transparent 0px,
-      transparent 176px,
-      rgba(9, 12, 17, 0.72) 176px,
-      rgba(9, 12, 17, 0.72) 186px,
-      rgba(82, 94, 115, 0.34) 186px,
-      rgba(82, 94, 115, 0.34) 190px
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0px,
-      transparent 150px,
-      rgba(255, 255, 255, 0.04) 150px,
-      rgba(255, 255, 255, 0.04) 152px
-    );
-}
-
-.corridor-hazard-rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 24%;
-  height: 22px;
-  background: repeating-linear-gradient(
-    -45deg,
-    #C9E726 0px,
-    #C9E726 16px,
-    #141820 16px,
-    #141820 32px
-  );
-  border-top: 2px solid #090C11;
-  border-bottom: 2px solid #090C11;
-  opacity: 0.78;
-}
-
-.corridor-baseboard {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 18%;
-  background: #0D1016;
-  border-top: 2px solid #2C3546;
-}
-
-.corridor-wall-console {
-  position: absolute;
-  left: 96px;
-  top: 40%;
-  width: 96px;
-  height: 138px;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65));
-}
-
-/* 3D Ceiling & Floor Decks */
-.gate-corridor-ceiling,
-.gate-corridor-floor {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(1800px, 160vw);
-  height: 580px;
-  margin-left: calc(-0.5 * max(1800px, 160vw));
-  pointer-events: none;
-}
-
-.gate-corridor-ceiling {
-  transform-origin: center bottom;
-  transform: translate3d(0, calc(-0.5 * var(--portal-h) - var(--portal-pad) - 580px), -180px) rotateX(-72deg);
-  background:
-    repeating-linear-gradient(
-      to top,
-      transparent 0px,
-      transparent 168px,
-      rgba(9, 12, 17, 0.72) 168px,
-      rgba(9, 12, 17, 0.72) 178px,
-      rgba(78, 90, 112, 0.25) 178px,
-      rgba(78, 90, 112, 0.25) 182px
-    ),
-    linear-gradient(to top, #0B0E14 0%, #19202B 58%, #222936 100%);
-  border-bottom: 3px solid #2F384A;
-}
-
-.ceiling-light {
-  position: absolute;
-  top: 30px;
-  bottom: 30px;
-  width: 14px;
-  background: linear-gradient(to top, rgba(212, 245, 36, 0.35) 0%, rgba(235, 244, 255, 0.42) 60%, rgba(212, 245, 36, 0.16) 100%);
-}
-
-.ceiling-light.is-left { left: calc(50% - var(--portal-w) * 0.34); }
-.ceiling-light.is-right { right: calc(50% - var(--portal-w) * 0.34); }
-
-.gate-corridor-floor {
-  transform-origin: center top;
-  transform: translate3d(0, calc(0.5 * var(--portal-h) + var(--portal-pad)), -180px) rotateX(72deg);
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0px,
-      transparent 118px,
-      rgba(7, 9, 14, 0.78) 118px,
-      rgba(7, 9, 14, 0.78) 122px
-    ),
-    repeating-linear-gradient(
-      to right,
-      transparent 0px,
-      transparent 156px,
-      rgba(255, 255, 255, 0.04) 156px,
-      rgba(255, 255, 255, 0.04) 158px
-    ),
-    linear-gradient(to bottom, #0A0D13 0%, #151B25 56%, #1D2430 100%);
-  border-top: 3px solid #2C3545;
-}
-
-.floor-rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 10px;
-  background: #2C3444;
-  border-left: 1px solid #485368;
-  border-right: 1px solid #0B0E14;
-}
-
-.floor-rail.is-left { left: calc(50% - var(--portal-w) * 0.36); }
-.floor-rail.is-right { right: calc(50% - var(--portal-w) * 0.36); }
-
-/* Hollow Midground & Foreground 3D Portal Ribs (Binocular Depth Parallax) */
-.gate-rib {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  pointer-events: none;
-}
-
-.gate-rib.is-mid {
-  width: calc(var(--portal-w) + 150px);
-  height: calc(var(--portal-h) + 130px);
-  transform: translate3d(-50%, -50%, -45px);
-}
-
-.gate-rib.is-near {
-  width: calc(var(--portal-w) + 340px);
-  height: calc(var(--portal-h) + 250px);
-  transform: translate3d(-50%, -50%, 105px);
-}
-
-.rib-bar {
-  position: absolute;
-  background: #10141C;
-  border-color: #2E3747;
-}
-
-.rib-bar.is-top { top: 0; left: 0; right: 0; height: 22px; border-bottom: 2px solid #313B4D; }
-.rib-bar.is-bottom { bottom: 0; left: 0; right: 0; height: 22px; border-top: 2px solid #313B4D; }
-.rib-bar.is-left { top: 0; bottom: 0; left: 0; width: 22px; border-right: 2px solid #313B4D; }
-.rib-bar.is-right { top: 0; bottom: 0; right: 0; width: 22px; border-left: 2px solid #313B4D; }
-
-/* 3-Beat Unlock, Open & 3D Fly-Through States */
-.industrial-gate.is-unlocking .arch-latch.is-left {
-  transform: translate3d(-16px, 0, 0);
-  border-color: var(--accent);
-}
-
-.industrial-gate.is-unlocking .arch-latch.is-right {
-  transform: translate3d(16px, 0, 0);
-  border-color: var(--accent);
-}
-
-.industrial-gate.is-unlocking .arch-latch::after {
-  background: var(--accent);
-}
-
-.industrial-gate.is-unlocking .arch-lintel-mark {
-  color: var(--accent);
-}
-
-.industrial-gate.is-opening .arch-cross-beam {
-  transform: translate3d(0, 145%, 0);
-}
-
-.industrial-gate.is-opening .gate-girder-bar {
-  transform: translate3d(-108%, -78%, 0) rotate(36deg);
-}
-
-.industrial-gate.is-opening .gate-leaf.is-upper-right {
-  transform: translate3d(92%, -34%, 0);
-}
-
-.industrial-gate.is-opening .gate-leaf.is-lower-left {
-  transform: translate3d(-92%, 34%, 0);
-}
-
-.industrial-gate.is-opening .gate-plane-shaft {
-  opacity: 0;
-  transform: translateZ(-360px) scale(1.12);
-}
-
-.industrial-gate.is-opening .gate-plane-core {
-  opacity: 0;
-}
-
-.industrial-gate.is-flying {
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 260ms ease-out 420ms;
-}
-
-.industrial-gate.is-flying .gate-world {
-  transform: translate3d(0px, 0px, 560px) rotateX(0deg) rotateY(0deg);
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.industrial-gate.is-reduced-exit {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 220ms ease-out;
-}
-
-@media (max-width: 760px) {
-  .industrial-gate {
-    --portal-w: min(78vw, 330px);
-    --portal-h: min(54vh, 430px);
-    --portal-pad: 18px;
-    perspective: 540px;
-  }
-
-  .arch-lintel {
-    top: 2px;
-    padding: 5px 18px 6px;
-    gap: 8px;
-  }
-
-  .arch-lintel-title {
-    font-size: 18px;
-  }
-
-  .arch-cross-beam {
-    left: -10px;
-    right: -10px;
-    bottom: 10%;
-    height: 62px;
-    grid-template-columns: 18px minmax(0, 1fr) 18px;
-  }
-
-  .beam-instrument {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-
-  .corridor-wall-console {
-    width: 68px;
-    height: 98px;
-    left: 60px;
-  }
-
-  .gate-rib.is-mid {
-    width: calc(var(--portal-w) + 92px);
-    height: calc(var(--portal-h) + 84px);
-  }
-
-  .gate-rib.is-near {
-    width: calc(var(--portal-w) + 210px);
-    height: calc(var(--portal-h) + 170px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gate-world,
-  .gate-plane-core,
-  .gate-plane-shaft,
-  .gate-leaf,
-  .gate-girder-bar,
-  .arch-cross-beam,
-  .arch-latch {
     transition: none;
   }
 }
